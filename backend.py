@@ -78,15 +78,26 @@ def calcular_matriz_similitudes():
     if len(archivos) < 2:
         spark.stop()
         raise ValueError("Se necesitan al menos 2 libros para comparar.")
+     
+    archivos = [f for f in os.listdir(DIR_LIBROS) if f.endswith(".txt")]
+    if len(archivos) < 2:
+        spark.stop()
+        raise ValueError("Se necesitan al menos 2 libros para comparar.")
 
-    registros = []
-    for arch in archivos:
-        ruta = os.path.join(DIR_LIBROS, arch)
-        with open(ruta, "r", encoding="utf-8", errors="ignore") as f:
-            registros.append((arch, f.read()))
+    #Leer los .txt directo desde Java/Spark sin pasar por serializacion de Python
+    from pyspark.sql.functions import input_file_name, regexp_extract, collect_list, concat_ws
+    df_raw = spark.read.text(os.path.join(DIR_LIBROS, "*.txt"))
+    df_con_archivo = df_raw.withColumn("titulo", regexp_extract(input_file_name(), r"([^/\\]+\.txt)$", 1))
+    df = df_con_archivo.groupBy("titulo").agg(concat_ws(" ", collect_list("value")).alias("contenido")) 
+    
+   # registros = []
+    #for arch in archivos:
+       # ruta = os.path.join(DIR_LIBROS, arch)
+        #with open(ruta, "r", encoding="utf-8", errors="ignore") as f:
+           # registros.append((arch, f.read()))
 
-    df = spark.createDataFrame(registros, ["titulo", "contenido"])
-
+    #df = spark.createDataFrame(registros, ["titulo", "contenido"])
+    #La parte anterior comentada, causaba un error al craar un dataframe y querer serisializar libros descargados y esta vez lo hice por spark y se haga lectura directa
     patron_punt = "[" + re.escape(string.punctuation) + "]"
     df_limpio = df.withColumn("sin_punt", regexp_replace(lower(col("contenido")), patron_punt, " "))
     df_split = df_limpio.withColumn("raw_tokens", split(col("sin_punt"), r"\s+"))
