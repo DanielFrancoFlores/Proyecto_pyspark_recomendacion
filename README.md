@@ -50,4 +50,8 @@ Durante el desarrollo en Windows (usando un entorno virtual de Miniconda) aparec
 4. **Preparación para desplegar en Streamlit Cloud:**
    * *Qué pasó:* Los servidores gratuitos de Streamlit corren sobre Linux (sin Java preinstalado) y tienen un límite de 1 GB de RAM.
    * *Cómo se arregló:* Agregué `packages.txt` con `default-jre` para que el servidor instale Java automáticamente, bajé la memoria del driver de Spark a `700m` para no desbordar la RAM gratuita y añadí `.gitignore` para no subir archivos temporales al repositorio.
+  
+5. **Incompatibilidad de PySpark con Python 3.14 en Streamlit Cloud (`_pickle.PicklingError` / `RecursionError`):**
+   * *Qué pasó:* Al subir la app a Streamlit Cloud y presionar el botón para calcular las similitudes, falló con un error de serialización en `cloudpickle` al intentar crear el DataFrame desde una lista de Python (`spark.createDataFrame`), porque el servidor en la nube usaba por defecto **Python 3.14**, versión que `PySpark 3.5.3` todavía no soporta.
+   * *Cómo se arregló:* Agregué un archivo `.python-version` en la raíz del repositorio indicando la versión `3.11` (la misma que en mi entorno local) y cambié la lectura de los libros en `backend.py` para usar `spark.read.text()`, dejando que Java/Spark lea los archivos `.txt` directamente del disco sin pasar por el serializador de Python.
 
