@@ -10,6 +10,7 @@ import numpy as np
 from bs4 import BeautifulSoup
 import nltk
 from nltk.corpus import stopwords
+from urllib.parse import unquote
 
 # Configurar rutas solo si se ejecuta en Windows (en Linux/Streamlit Cloud Java ya esta en el sistema)
 if platform.system() == "Windows":
@@ -78,11 +79,6 @@ def calcular_matriz_similitudes():
     if len(archivos) < 2:
         spark.stop()
         raise ValueError("Se necesitan al menos 2 libros para comparar.")
-     
-    archivos = [f for f in os.listdir(DIR_LIBROS) if f.endswith(".txt")]
-    if len(archivos) < 2:
-        spark.stop()
-        raise ValueError("Se necesitan al menos 2 libros para comparar.")
 
     #Leer los .txt directo desde Java/Spark sin pasar por serializacion de Python
     from pyspark.sql.functions import input_file_name, regexp_extract, collect_list, concat_ws
@@ -98,6 +94,7 @@ def calcular_matriz_similitudes():
 
     #df = spark.createDataFrame(registros, ["titulo", "contenido"])
     #La parte anterior comentada, causaba un error al craar un dataframe y querer serisializar libros descargados y esta vez lo hice por spark y se haga lectura directa
+    
     patron_punt = "[" + re.escape(string.punctuation) + "]"
     df_limpio = df.withColumn("sin_punt", regexp_replace(lower(col("contenido")), patron_punt, " "))
     df_split = df_limpio.withColumn("raw_tokens", split(col("sin_punt"), r"\s+"))
@@ -117,7 +114,7 @@ def calcular_matriz_similitudes():
     df_tfidf = modelo_idf.transform(df_tf)
 
     filas = df_tfidf.select("titulo", "tfidf").collect()
-    titulos = [fila["titulo"] for fila in filas]
+    titulos = [unquote(fila["titulo"]) for fila in filas]
     vectores = np.array([fila["tfidf"].toArray() for fila in filas])
 
     normas = np.linalg.norm(vectores, axis=1, keepdims=True)
