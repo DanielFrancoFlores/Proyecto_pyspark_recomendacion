@@ -1,4 +1,5 @@
 import os
+import pickle
 import streamlit as st
 import pandas as pd
 import backend
@@ -10,7 +11,12 @@ libros = [f for f in os.listdir(backend.DIR_LIBROS) if f.endswith(".txt")]
 archivo_modelo = os.path.join(backend.DIR_SALIDA, "datos_gutenberg.pkl")
 ya_procesado = os.path.exists(archivo_modelo)
 
-#Descarga de libros
+libros_modelo = []
+if ya_procesado:
+    with open(archivo_modelo, "rb") as f:
+        libros_modelo = pickle.load(f)["titulos"]
+
+# Descarga de libros
 st.subheader("Descargar libros (Top 100 Gutenberg)")
 c1, c2 = st.columns([1, 2])
 
@@ -35,7 +41,7 @@ with c2:
 
 st.divider()
 
-#Calculo con PySpark
+# Calculo con PySpark
 st.subheader("Calcular vectores de pesos y matriz de similitudes")
 if st.button("Calcular matriz de similitudes"):
     if len(libros) < 2:
@@ -48,7 +54,7 @@ if st.button("Calcular matriz de similitudes"):
 
 st.divider()
 
-#Consultas sobre los datos guardados
+# Consultas sobre los datos guardados
 col_a, col_b = st.columns(2)
 
 with col_a:
@@ -56,7 +62,7 @@ with col_a:
     if not ya_procesado:
         st.warning("Ejecuta el paso 2 para habilitar esta opcion")
     else:
-        libro_palabras = st.selectbox("Selecciona un libro:", libros, key="sb_palabras")
+        libro_palabras = st.selectbox("Selecciona un libro:", libros_modelo, key="sb_palabras")
         k_palabras = st.number_input("Numero de palabras:", min_value=1, max_value=50, value=10, step=1)
 
         if st.button("Mostrar palabras"):
@@ -70,8 +76,8 @@ with col_b:
     if not ya_procesado:
         st.warning("Ejecuta el paso 2 para habilitar esta opcion.")
     else:
-        libro_gusto = st.selectbox("Libro que te gusto:", libros, key="sb_recs")
-        max_recs = max(1, len(libros) - 1)
+        libro_gusto = st.selectbox("Libro que te gusto:", libros_modelo, key="sb_recs")
+        max_recs = max(1, len(libros_modelo) - 1)
         k_recs = st.number_input("Cantidad a recomendar:", min_value=1, max_value=max_recs, value=min(3, max_recs), step=1)
 
         if st.button("Recomendar libros"):
