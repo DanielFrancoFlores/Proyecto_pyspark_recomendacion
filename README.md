@@ -1,5 +1,4 @@
 # Análisis y Recomendador de Libros — Proyecto Gutenberg con PySpark y Streamlit
-
 **Autor:** Daniel Rigoberto Franco Flores  
 **Carrera:** Ciencia de Datos  
 **Fecha:** 11/12/2026  
@@ -55,3 +54,10 @@ Durante el desarrollo en Windows (usando un entorno virtual de Miniconda) aparec
    * *Qué pasó:* Al subir la app a Streamlit Cloud y presionar el botón para calcular las similitudes, falló con un error de serialización en `cloudpickle` al intentar crear el DataFrame desde una lista de Python (`spark.createDataFrame`), porque el servidor en la nube usaba por defecto **Python 3.14**, versión que `PySpark 3.5.3` todavía no soporta.
    * *Cómo se arregló:* Agregué un archivo `.python-version` en la raíz del repositorio indicando la versión `3.11` (la misma que en mi entorno local) y cambié la lectura de los libros en `backend.py` para usar `spark.read.text()`, dejando que Java/Spark lea los archivos `.txt` directamente del disco sin pasar por el serializador de Python.
 
+6. **Desincronización de nombres de libros (`ValueError: ... is not in list`):**
+   * *Qué pasó:* Al leer los archivos con `input_file_name()`, Spark guardaba los títulos codificados como URL (`%20` en vez de espacios, `%3B` en vez de `;`), mientras que los desplegables de Streamlit mostraban el nombre normal del archivo en disco, provocando un error al buscar el índice del libro.
+   * *Cómo se arregló:* Decodifiqué los títulos con `urllib.parse.unquote()` antes de guardarlos en `datos_gutenberg.pkl` y conecté los `st.selectbox` de `proyecto.py` directamente a la lista `titulos` del modelo guardado para garantizar que siempre coincidan.
+
+
+## Link del proyecto
+* https://proyectopysparkrecomendacion-frqj3lapmpdkin8o6cfyna.streamlit.app/
